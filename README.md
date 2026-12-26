@@ -16,7 +16,7 @@ The Python package is named `KenanMiniNN`.
 - Registered `Parameter`s and nested `Module`s, including `Sequential`,
   `ModuleList`, buffers, and recursive train/eval modes.
 - Linear and convolutional layers; max/average pooling; activations and losses;
-  BatchNorm2d and Dropout.
+  BatchNorm2d, Dropout, and a differentiable multimodal FusionLayer.
 - SGD with momentum and Adam; dependency-free autograd graph export to
   Graphviz DOT; datasets and data loaders; configurable VGG and sequence
   wrappers for `RNNCell` and `LSTMCell`.
@@ -105,6 +105,7 @@ PYTHONPATH=. python examples/06_rnn_sequence.py
 PYTHONPATH=. python examples/07_lstm_remember_first.py
 PYTHONPATH=. python examples/08_adam.py
 PYTHONPATH=. python examples/09_autograd_dot.py
+PYTHONPATH=. python examples/10_self_driving_fusion.py
 ```
 
 In PowerShell, set the path once with `$env:PYTHONPATH = "."`, then run the
@@ -126,6 +127,13 @@ Step 23 report](docs/step/step-23.md) for those run details.
 | `07_lstm_remember_first.py` | LSTM and RNN comparison on a sequence-memory task |
 | `08_adam.py` | Parameter optimization using Adam |
 | `09_autograd_dot.py` | Adam training and export of a live autograd graph to DOT |
+| `10_self_driving_fusion.py` | CNN/LSTM multimodal fusion against image-only and sensor-only baselines |
+
+The self-driving example uses seeded synthetic cues because no real dataset is
+available. It demonstrates the training and comparison workflow only; its
+metrics are not evidence of real-world driving capability or safety. Replace
+`examples/self_driving_data.py` with a real data source that returns image,
+sensor-sequence, and integer-label datasets to reuse the model/trainer path.
 
 ## Project structure
 
@@ -153,9 +161,9 @@ objects rather than depending on model implementations. See
 
 The main imports are exposed from `KenanMiniNN`, for example:
 `Tensor`, `Linear`, `Conv2d`, `BatchNorm2d`, `Dropout`, `VGG`, `RNNCell`,
-`LSTMCell`, `SGD`, `Adam`, `DataLoader`, `no_grad`, `make_dot`, and
-`save_dot`. `VGG`, `VGGBlock`, `SequenceModel`, and `LSTMSequenceModel` are
-imported from `KenanMiniNN.models`.
+`LSTMCell`, `FusionLayer`, `SGD`, `Adam`, `DataLoader`, `no_grad`, `make_dot`,
+and `save_dot`. `VGG`, `VGGBlock`, `SequenceModel`, and `LSTMSequenceModel`
+are imported from `KenanMiniNN.models`.
 
 The complete PyTorch-style name to Tensor-Weave name and implementation map is
 in [API_MAPPING.md](docs/API_MAPPING.md). Similar names do not imply complete

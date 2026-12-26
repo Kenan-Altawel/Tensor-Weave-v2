@@ -21,6 +21,7 @@ from KenanMiniNN.nn import Conv2d
 from KenanMiniNN.nn import AvgPool2d, Flatten, MaxPool2d
 from KenanMiniNN.nn import BatchNorm2d, Dropout
 from KenanMiniNN.nn import LSTMCell, RNNCell
+from KenanMiniNN.nn import FusionLayer
 from KenanMiniNN.nn import clip_grad_norm_
 from KenanMiniNN.utils.data import (
     DataLoader,
@@ -70,5 +71,6 @@ __all__ = [
     "Dropout",
     "RNNCell",
     "LSTMCell",
+    "FusionLayer",
     "clip_grad_norm_",
 ]
