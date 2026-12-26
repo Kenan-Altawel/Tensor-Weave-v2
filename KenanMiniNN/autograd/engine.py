@@ -5,7 +5,6 @@ import numpy as np
 from KenanMiniNN.autograd.function import Function
 from KenanMiniNN.autograd.grad_mode import set_grad_enabled
 from KenanMiniNN.autograd.tensor import Tensor
-from KenanMiniNN.ops.arithmetic import Add
 
 
 def _topological_order(output: Tensor) -> list[Function]:
@@ -39,7 +38,7 @@ def _topological_order(output: Tensor) -> list[Function]:
 
 def _add_gradients(left: Tensor, right: Tensor, create_graph: bool) -> Tensor:
     if create_graph:
-        return Add()(left, right)
+        return left + right
     return Tensor(
         np.add(left.data, right.data),
         dtype=np.result_type(left.data.dtype, right.data.dtype),

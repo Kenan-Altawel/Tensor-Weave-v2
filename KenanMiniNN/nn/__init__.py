@@ -11,6 +11,8 @@ from KenanMiniNN.nn.modules.pooling import AvgPool2d, MaxPool2d
 from KenanMiniNN.nn.modules.flatten import Flatten
 from KenanMiniNN.nn.modules.normalization import BatchNorm2d
 from KenanMiniNN.nn.modules.dropout import Dropout
+from KenanMiniNN.nn.modules.rnn import LSTMCell, RNNCell
+from KenanMiniNN.nn.utils import clip_grad_norm_
 
 __all__ = [
     "Module",
@@ -31,4 +33,7 @@ __all__ = [
     "Flatten",
     "BatchNorm2d",
     "Dropout",
+    "RNNCell",
+    "LSTMCell",
+    "clip_grad_norm_",
 ]
