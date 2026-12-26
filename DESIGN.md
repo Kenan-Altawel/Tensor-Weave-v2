@@ -46,3 +46,20 @@ scope.
 - D20 does not route all module initializers through the package RNG.
 - The implementation is intentionally a subset of PyTorch; the API map and
   tests define its actual scope.
+
+## Step 22: Adam
+
+- Added standard Adam moments with per-parameter step counts and bias
+  correction. Weight decay was deliberately omitted to keep the optimizer
+  contract focused and avoid introducing a decay convention not shared by
+  SGD.
+
+## Step 22: Autograd DOT export
+
+- `make_dot()` traverses the reachable Tensor/Function graph with visited
+  tracking, labels tensor metadata and function types, and preserves live
+  multi-output edges.
+- `save_dot()` writes UTF-8 DOT text and returns the destination path.
+  Graphviz is an optional external renderer only; library code does not
+  import or invoke it. Graphs must be exported before their saved inputs are
+  released by backward.

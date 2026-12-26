@@ -1,5 +1,6 @@
 from KenanMiniNN._random import manual_seed
 from KenanMiniNN.autograd.grad_mode import enable_grad, no_grad
+from KenanMiniNN.autograd.graphviz import make_dot, save_dot
 from KenanMiniNN.autograd.tensor import Tensor
 from KenanMiniNN.factory import ones, randn, tensor, zeros
 from KenanMiniNN.nn import (
@@ -15,7 +16,7 @@ from KenanMiniNN.nn import (
     MSELoss,
     CrossEntropyLoss,
 )
-from KenanMiniNN.optim import Optimizer, SGD
+from KenanMiniNN.optim import Adam, Optimizer, SGD
 from KenanMiniNN.nn import Conv2d
 from KenanMiniNN.nn import AvgPool2d, Flatten, MaxPool2d
 from KenanMiniNN.nn import BatchNorm2d, Dropout
@@ -35,6 +36,8 @@ __all__ = [
     "enable_grad",
     "manual_seed",
     "no_grad",
+    "make_dot",
+    "save_dot",
     "ones",
     "randn",
     "tensor",
@@ -50,6 +53,7 @@ __all__ = [
     "Tanh",
     "MSELoss",
     "CrossEntropyLoss",
+    "Adam",
     "Optimizer",
     "SGD",
     "Dataset",

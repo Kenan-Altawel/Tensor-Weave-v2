@@ -17,8 +17,9 @@ The Python package is named `KenanMiniNN`.
   `ModuleList`, buffers, and recursive train/eval modes.
 - Linear and convolutional layers; max/average pooling; activations and losses;
   BatchNorm2d and Dropout.
-- SGD with momentum, datasets and data loaders, plus configurable VGG and
-  sequence wrappers for `RNNCell` and `LSTMCell`.
+- SGD with momentum and Adam; dependency-free autograd graph export to
+  Graphviz DOT; datasets and data loaders; configurable VGG and sequence
+  wrappers for `RNNCell` and `LSTMCell`.
 - A NumPy-only runtime dependency. Pytest is used for development tests.
 
 ## Install
@@ -102,14 +103,16 @@ PYTHONPATH=. python examples/04_cnn_lines.py
 PYTHONPATH=. python examples/05_vgg_tiny.py
 PYTHONPATH=. python examples/06_rnn_sequence.py
 PYTHONPATH=. python examples/07_lstm_remember_first.py
+PYTHONPATH=. python examples/08_adam.py
+PYTHONPATH=. python examples/09_autograd_dot.py
 ```
 
 In PowerShell, set the path once with `$env:PYTHONPATH = "."`, then run the
 same `python examples/<script>.py` commands.
 
-Step 23 verification: `python -m pytest -q` completed with **226 passed**.
-All eight example scripts exited successfully using the commands above. See
-[the Step 23 report](docs/step/step-23.md) for the exact run details.
+Before the Step 22 additions, Step 23 verification completed with **226
+passed** and all eight then-existing examples exited successfully. See [the
+Step 23 report](docs/step/step-23.md) for those run details.
 
 | Example | Demonstrates |
 |---|---|
@@ -121,16 +124,19 @@ All eight example scripts exited successfully using the commands above. See
 | `05_vgg_tiny.py` | VGG-style forward and backward pass |
 | `06_rnn_sequence.py` | RNNCell unrolled over a batch-first sequence |
 | `07_lstm_remember_first.py` | LSTM and RNN comparison on a sequence-memory task |
+| `08_adam.py` | Parameter optimization using Adam |
+| `09_autograd_dot.py` | Adam training and export of a live autograd graph to DOT |
 
 ## Project structure
 
 ```text
 KenanMiniNN/
-├── autograd/       Tensor, Function, gradient modes, and backward engine
+├── autograd/       Tensor, Function, gradient modes, backward engine,
+│                   and DOT export
 ├── ops/            NumPy operations and their derivatives
 ├── nn/             Parameters, modules, layers, containers, and losses
 ├── models/         VGG and sequence-model compositions
-├── optim/          Optimizer base and SGD
+├── optim/          Optimizer base, SGD, and Adam
 └── utils/data/     Dataset, samplers, and DataLoader
 
 tests/              Unit, integration, and assignment-requirement tests
@@ -147,9 +153,9 @@ objects rather than depending on model implementations. See
 
 The main imports are exposed from `KenanMiniNN`, for example:
 `Tensor`, `Linear`, `Conv2d`, `BatchNorm2d`, `Dropout`, `VGG`, `RNNCell`,
-`LSTMCell`, `SGD`, `DataLoader`, and `no_grad`. `VGG`, `VGGBlock`,
-`SequenceModel`, and `LSTMSequenceModel` are imported from
-`KenanMiniNN.models`.
+`LSTMCell`, `SGD`, `Adam`, `DataLoader`, `no_grad`, `make_dot`, and
+`save_dot`. `VGG`, `VGGBlock`, `SequenceModel`, and `LSTMSequenceModel` are
+imported from `KenanMiniNN.models`.
 
 The complete PyTorch-style name to Tensor-Weave name and implementation map is
 in [API_MAPPING.md](docs/API_MAPPING.md). Similar names do not imply complete
@@ -167,8 +173,14 @@ initialization. The examples that train models set their NumPy seed explicitly.
 - This is a teaching project with a deliberately bounded API, not a drop-in
   PyTorch implementation. It targets CPU NumPy arrays and does not implement
   devices, distributed training, or the full PyTorch surface.
-- The implemented optimizer is SGD; Adam and graph export are optional
-  follow-up ideas and are not part of the current feature set.
+- Adam uses the standard `lr=0.001`, `betas=(0.9, 0.999)`, and `eps=1e-8`
+  defaults and does not implement weight decay. Graph export is an optional
+  feature: `make_dot(tensor)` returns DOT text and `save_dot(tensor, path)`
+  writes it as UTF-8. Export the graph before a non-retained backward pass,
+  which releases saved inputs. Graphviz is an optional external CLI for
+  rendering DOT files; Tensor-Weave does not invoke it and has no Graphviz
+  runtime dependency. If installed, render an exported file with
+  `dot -Tpng graph.dot -o graph.png`.
 - `state_dict()` and `load_state_dict()` copy module parameters and buffers in
   memory. They do not provide a file serialization format.
 - Sequence wrappers unroll the included recurrent cells over time; they are

@@ -8,6 +8,7 @@ from KenanMiniNN.autograd.grad_mode import (
 )
 from KenanMiniNN.autograd.tensor import Tensor
 from KenanMiniNN.autograd.gradcheck import gradcheck
+from KenanMiniNN.autograd.graphviz import make_dot, save_dot
 
 __all__ = [
     "Function",
@@ -18,4 +19,6 @@ __all__ = [
     "no_grad",
     "set_grad_enabled",
     "gradcheck",
+    "make_dot",
+    "save_dot",
 ]
