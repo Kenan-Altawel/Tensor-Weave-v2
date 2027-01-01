@@ -1,1 +1,2 @@
 numpy
+# optional: cupy-cuda12x

@@ -1,17 +1,17 @@
-import numpy as np
+from KenanMiniNN._backend import xp
 
 
 def resolve_dtype(
     data: object,
-    dtype: np.dtype | type | str | None = None,
-) -> np.dtype:
+    dtype: xp.dtype | type | str | None = None,
+) -> xp.dtype:
     """Resolve the default or explicitly requested NumPy dtype."""
     if dtype is not None:
-        return np.dtype(dtype)
+        return xp.dtype(dtype)
 
-    source_dtype = np.asarray(data).dtype
+    source_dtype = xp.asarray(data).dtype
     if source_dtype.kind == "f":
-        return np.dtype(np.float32)
+        return xp.dtype(xp.float32)
     if source_dtype.kind in "iu":
-        return np.dtype(np.int64)
+        return xp.dtype(xp.int64)
     return source_dtype

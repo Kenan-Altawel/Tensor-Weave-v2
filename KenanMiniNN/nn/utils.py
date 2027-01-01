@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.nn.parameter import Parameter
 
@@ -13,9 +13,9 @@ def clip_grad_norm_(
     norm_type: float = 2.0,
 ) -> float:
     """Clip parameter gradients to a global maximum norm in place."""
-    if not np.isfinite(max_norm) or max_norm < 0:
+    if not xp.isfinite(max_norm) or max_norm < 0:
         raise ValueError("max_norm must be a finite non-negative number")
-    if not np.isfinite(norm_type) or norm_type <= 0:
+    if not xp.isfinite(norm_type) or norm_type <= 0:
         raise ValueError("norm_type must be finite and positive")
 
     gradients = [
@@ -26,11 +26,11 @@ def clip_grad_norm_(
     if not gradients:
         return 0.0
 
-    if np.isinf(norm_type):
-        total_norm = max(float(np.max(np.abs(gradient))) for gradient in gradients)
+    if xp.isinf(norm_type):
+        total_norm = max(float(xp.max(xp.abs(gradient))) for gradient in gradients)
     else:
         scale = max(
-            float(np.max(np.abs(gradient)))
+            float(xp.max(xp.abs(gradient)))
             for gradient in gradients
         )
         if scale == 0.0:
@@ -38,9 +38,9 @@ def clip_grad_norm_(
         else:
             scaled_sum = sum(
                 float(
-                    np.sum(
-                        np.power(np.abs(gradient) / scale, norm_type),
-                        dtype=np.float64,
+                    xp.sum(
+                        xp.power(xp.abs(gradient) / scale, norm_type),
+                        dtype=xp.float64,
                     )
                 )
                 for gradient in gradients

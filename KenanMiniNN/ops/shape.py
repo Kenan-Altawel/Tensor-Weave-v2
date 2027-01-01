@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.function import Function
 from KenanMiniNN.autograd.tensor import Tensor
@@ -11,8 +11,8 @@ class Reshape(Function):
         super().__init__()
         self.shape = shape
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.reshape(value, self.shape))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.reshape(value, self.shape))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -20,7 +20,7 @@ class Reshape(Function):
         value = self.inputs[0]
         return (
             Tensor(
-                np.reshape(grad_output.data, value.shape),
+                xp.reshape(grad_output.data, value.shape),
                 dtype=value.data.dtype,
             ),
         )
@@ -31,8 +31,8 @@ class Transpose(Function):
         super().__init__()
         self.axes = axes
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.transpose(value, axes=self.axes))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.transpose(value, axes=self.axes))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -40,8 +40,10 @@ class Transpose(Function):
         if self.axes is None:
             inverse = None
         else:
-            inverse = tuple(np.argsort(self.axes))
-        gradient = np.transpose(grad_output.data, axes=inverse)
+            inverse = tuple(
+                sorted(range(len(self.axes)), key=self.axes.__getitem__)
+            )
+        gradient = xp.transpose(grad_output.data, axes=inverse)
         return (
             Tensor(
                 gradient,
@@ -55,15 +57,15 @@ class GetItem(Function):
         super().__init__()
         self.key = key
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(value[self.key])
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(value[self.key])
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
             return (None,)
         value = self.inputs[0]
-        gradient = np.zeros_like(value.data)
-        np.add.at(gradient, self.key, grad_output.data)
+        gradient = xp.zeros_like(value.data)
+        xp.add.at(gradient, self.key, grad_output.data)
         return (Tensor(gradient, dtype=value.data.dtype),)
 
 
@@ -72,8 +74,8 @@ class Concat(Function):
         super().__init__()
         self.axis = axis
 
-    def forward(self, *inputs: np.ndarray) -> np.ndarray:
-        return np.asarray(np.concatenate(inputs, axis=self.axis))
+    def forward(self, *inputs: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.concatenate(inputs, axis=self.axis))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -83,13 +85,13 @@ class Concat(Function):
         for value in self.inputs:
             offset += value.shape[self.axis]
             split_points.append(offset)
-        gradients = np.split(
+        gradients = xp.split(
             grad_output.data,
             split_points[:-1],
             axis=self.axis,
         )
         return tuple(
-            Tensor(np.array(gradient, copy=True), dtype=value.data.dtype)
+            Tensor(xp.array(gradient, copy=True), dtype=value.data.dtype)
             for gradient, value in zip(gradients, self.inputs)
         )
 
@@ -99,19 +101,19 @@ class Stack(Function):
         super().__init__()
         self.axis = axis
 
-    def forward(self, *inputs: np.ndarray) -> np.ndarray:
-        return np.asarray(np.stack(inputs, axis=self.axis))
+    def forward(self, *inputs: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.stack(inputs, axis=self.axis))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
             return tuple(None for _ in self.inputs)
-        gradients = np.split(
-            np.moveaxis(grad_output.data, self.axis, 0),
+        gradients = xp.split(
+            xp.moveaxis(grad_output.data, self.axis, 0),
             len(self.inputs),
             axis=0,
         )
         return tuple(
-            Tensor(np.squeeze(gradient, axis=0), dtype=value.data.dtype)
+            Tensor(xp.squeeze(gradient, axis=0), dtype=value.data.dtype)
             for gradient, value in zip(gradients, self.inputs)
         )
 
@@ -121,8 +123,8 @@ class BroadcastTo(Function):
         super().__init__()
         self.shape = shape
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.broadcast_to(value, self.shape))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.broadcast_to(value, self.shape))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -137,8 +139,8 @@ class Squeeze(Function):
         super().__init__()
         self.axis = axis
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.squeeze(value, axis=self.axis))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.squeeze(value, axis=self.axis))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -146,7 +148,7 @@ class Squeeze(Function):
         value = self.inputs[0]
         return (
             Tensor(
-                np.reshape(grad_output.data, value.shape),
+                xp.reshape(grad_output.data, value.shape),
                 dtype=value.data.dtype,
             ),
         )
@@ -157,8 +159,8 @@ class Unsqueeze(Function):
         super().__init__()
         self.axis = axis
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.expand_dims(value, axis=self.axis))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.expand_dims(value, axis=self.axis))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -166,7 +168,7 @@ class Unsqueeze(Function):
         value = self.inputs[0]
         return (
             Tensor(
-                np.reshape(grad_output.data, value.shape),
+                xp.reshape(grad_output.data, value.shape),
                 dtype=value.data.dtype,
             ),
         )

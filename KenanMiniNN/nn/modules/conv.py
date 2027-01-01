@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.nn.module import Module
 from KenanMiniNN.nn.parameter import Parameter
@@ -56,14 +56,14 @@ class Conv2d(Module):
 
         fan_in = in_channels * kernel_pair[0] * kernel_pair[1]
         bound = 1.0 / math.sqrt(fan_in)
-        weight_data = np.random.uniform(
+        weight_data = xp.random.uniform(
             -bound,
             bound,
             size=(out_channels, in_channels, *kernel_pair),
         )
         self.weight = Parameter(weight_data)
         if bias:
-            bias_data = np.random.uniform(-bound, bound, size=(out_channels,))
+            bias_data = xp.random.uniform(-bound, bound, size=(out_channels,))
             self.bias = Parameter(bias_data)
         else:
             self.bias = None

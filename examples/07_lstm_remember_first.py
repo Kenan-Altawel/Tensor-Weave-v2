@@ -6,6 +6,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from KenanMiniNN import Tensor
+from KenanMiniNN._backend import to_host
 from KenanMiniNN.models import LSTMSequenceModel, SequenceModel
 from KenanMiniNN.nn import MSELoss
 from KenanMiniNN.optim import SGD
@@ -35,7 +36,7 @@ def train_and_measure_accuracy(model_type, train_data, train_targets, test_data,
         loss.backward()
         optimizer.step()
 
-    predictions = model(Tensor(test_data, dtype=np.float64)).data
+    predictions = to_host(model(Tensor(test_data, dtype=np.float64)).data)
     return float(np.mean((predictions >= 0.0) == (test_targets >= 0.0)))
 
 

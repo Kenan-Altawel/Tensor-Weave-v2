@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from KenanMiniNN import Tensor
+from KenanMiniNN._backend import to_host
 from KenanMiniNN.models import SequenceModel
 
 
@@ -17,4 +18,4 @@ output = model(sequence)
 
 print("sequence shape:", sequence.shape)
 print("output shape:", output.shape)
-print("output:", output.data.tolist())
+print("output:", to_host(output.data).tolist())

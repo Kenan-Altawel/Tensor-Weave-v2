@@ -1,13 +1,22 @@
-import numpy as np
+from typing import Any
 
-_generator = np.random.default_rng()
+from KenanMiniNN._backend import get_backend, import_array_module
 
 
 def manual_seed(seed: int) -> None:
-    """Reset the package random generator to a reproducible seed."""
-    global _generator
-    _generator = np.random.default_rng(seed)
+    """Reset package and backend-module random generators to a seed."""
+    module = import_array_module()
+    _generators[get_backend()] = module.random.default_rng(seed)
+    module.random.seed(seed)
 
 
-def _get_rng() -> np.random.Generator:
-    return _generator
+_generators: dict[str, Any] = {
+    "numpy": import_array_module().random.default_rng(),
+}
+
+
+def _get_rng() -> Any:
+    backend = get_backend()
+    if backend not in _generators:
+        _generators[backend] = import_array_module().random.default_rng()
+    return _generators[backend]

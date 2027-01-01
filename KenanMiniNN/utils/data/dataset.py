@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.tensor import Tensor
 
@@ -22,7 +22,7 @@ class Dataset(ABC):
 class TensorDataset(Dataset):
     """Store tensors or arrays and return matching rows."""
 
-    def __init__(self, *arrays: Tensor | np.ndarray | list | tuple) -> None:
+    def __init__(self, *arrays: Tensor | xp.ndarray | list | tuple) -> None:
         if not arrays:
             raise ValueError("TensorDataset requires at least one array")
 

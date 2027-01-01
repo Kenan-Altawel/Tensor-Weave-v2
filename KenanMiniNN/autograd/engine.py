@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.function import Function
 from KenanMiniNN.autograd.grad_mode import set_grad_enabled
@@ -40,8 +40,8 @@ def _add_gradients(left: Tensor, right: Tensor, create_graph: bool) -> Tensor:
     if create_graph:
         return left + right
     return Tensor(
-        np.add(left.data, right.data),
-        dtype=np.result_type(left.data.dtype, right.data.dtype),
+        xp.add(left.data, right.data),
+        dtype=xp.result_type(left.data.dtype, right.data.dtype),
     )
 
 
@@ -62,7 +62,7 @@ def backward(
                 "A gradient must be provided for non-scalar outputs"
             )
         gradient = Tensor(
-            np.ones_like(output.data),
+            xp.ones_like(output.data),
             dtype=output.data.dtype,
         )
     elif not isinstance(gradient, Tensor):

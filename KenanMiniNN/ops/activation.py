@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.function import Function
 from KenanMiniNN.autograd.tensor import Tensor
 
 
 class ReLU(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.maximum(value, 0.0))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.maximum(value, 0.0))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -24,13 +24,13 @@ class ReLU(Function):
 
 
 class Sigmoid(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        result = np.empty_like(value, dtype=np.result_type(value.dtype, np.float32))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        result = xp.empty_like(value, dtype=xp.result_type(value.dtype, xp.float32))
         positive = value >= 0
-        result[positive] = 1.0 / (1.0 + np.exp(-value[positive]))
-        negative_exp = np.exp(value[~positive])
+        result[positive] = 1.0 / (1.0 + xp.exp(-value[positive]))
+        negative_exp = xp.exp(value[~positive])
         result[~positive] = negative_exp / (1.0 + negative_exp)
-        return np.asarray(result)
+        return xp.asarray(result)
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -46,14 +46,14 @@ class Sigmoid(Function):
 
 
 class Tanh(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.tanh(value))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.tanh(value))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
             return (None,)
         output = Tanh()(self.inputs[0])
-        derivative = 1.0 - np.square(output.data)
+        derivative = 1.0 - xp.square(output.data)
         return (
             Tensor(
                 grad_output.data * derivative,
@@ -67,12 +67,12 @@ class Softmax(Function):
         super().__init__()
         self.dim = dim
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
         dim = self.dim % value.ndim if self.dim < 0 else self.dim
-        shifted = value - np.max(value, axis=dim, keepdims=True)
-        exp_values = np.exp(shifted)
-        denominator = np.sum(exp_values, axis=dim, keepdims=True)
-        return np.asarray(exp_values / denominator)
+        shifted = value - xp.max(value, axis=dim, keepdims=True)
+        exp_values = xp.exp(shifted)
+        denominator = xp.sum(exp_values, axis=dim, keepdims=True)
+        return xp.asarray(exp_values / denominator)
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -80,7 +80,7 @@ class Softmax(Function):
         value = self.inputs[0]
         dim = self.dim % value.ndim if self.dim < 0 else self.dim
         output = Softmax(self.dim)(value)
-        dot = np.sum(
+        dot = xp.sum(
             grad_output.data * output.data,
             axis=dim,
             keepdims=True,

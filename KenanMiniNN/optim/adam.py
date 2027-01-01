@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 import math
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.grad_mode import no_grad
 from KenanMiniNN.nn.parameter import Parameter
@@ -52,8 +52,8 @@ class Adam(Optimizer):
                         parameter_id,
                         {
                             "step": 0,
-                            "exp_avg": np.zeros_like(parameter.data),
-                            "exp_avg_sq": np.zeros_like(parameter.data),
+                            "exp_avg": xp.zeros_like(parameter.data),
+                            "exp_avg_sq": xp.zeros_like(parameter.data),
                         },
                     )
                     state["step"] += 1
@@ -64,11 +64,11 @@ class Adam(Optimizer):
                     exp_avg *= beta1
                     exp_avg += (1.0 - beta1) * gradient
                     exp_avg_sq *= beta2
-                    exp_avg_sq += (1.0 - beta2) * np.square(gradient)
+                    exp_avg_sq += (1.0 - beta2) * xp.square(gradient)
 
                     step = state["step"]
                     corrected_avg = exp_avg / (1.0 - beta1**step)
                     corrected_avg_sq = exp_avg_sq / (1.0 - beta2**step)
                     parameter.data[...] -= (
-                        lr * corrected_avg / (np.sqrt(corrected_avg_sq) + eps)
+                        lr * corrected_avg / (xp.sqrt(corrected_avg_sq) + eps)
                     )

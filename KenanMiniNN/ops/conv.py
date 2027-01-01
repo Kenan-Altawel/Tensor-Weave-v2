@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.function import Function
 from KenanMiniNN.autograd.grad_mode import is_grad_enabled
@@ -23,12 +23,12 @@ def _pair(value: int | tuple[int, int] | list[int]) -> tuple[int, int]:
 
 
 def conv2d_forward_reference(
-    input_array: np.ndarray,
-    weight: np.ndarray,
-    bias: np.ndarray | None = None,
+    input_array: xp.ndarray,
+    weight: xp.ndarray,
+    bias: xp.ndarray | None = None,
     stride: int | tuple[int, int] = (1, 1),
     padding: int | tuple[int, int] = (0, 0),
-) -> np.ndarray:
+) -> xp.ndarray:
     """Slow NCHW reference implementation of Conv2d."""
     stride_height, stride_width = _pair(stride)
     pad_height, pad_width = _pair(padding)
@@ -51,7 +51,7 @@ def conv2d_forward_reference(
     if output_height <= 0 or output_width <= 0:
         raise ValueError("kernel is larger than the padded input")
 
-    padded = np.pad(
+    padded = xp.pad(
         input_array,
         (
             (0, 0),
@@ -60,9 +60,9 @@ def conv2d_forward_reference(
             (pad_width, pad_width),
         ),
     )
-    output = np.zeros(
+    output = xp.zeros(
         (batch, out_channels, output_height, output_width),
-        dtype=np.result_type(input_array.dtype, weight.dtype),
+        dtype=xp.result_type(input_array.dtype, weight.dtype),
     )
     for n in range(batch):
         for out_channel in range(out_channels):
@@ -76,12 +76,38 @@ def conv2d_forward_reference(
                         row:row + kernel_height,
                         column:column + kernel_width,
                     ]
-                    output[n, out_channel, out_row, out_column] = np.sum(
+                    output[n, out_channel, out_row, out_column] = xp.sum(
                         patch * weight[out_channel]
                     )
     if bias is not None:
         output += bias.reshape(1, -1, 1, 1)
     return output
+
+
+def _col2im(
+    grad_columns: xp.ndarray,
+    padded: xp.ndarray,
+    stride: tuple[int, int],
+) -> xp.ndarray:
+    _, output_height, output_width, _, kernel_height, kernel_width = (
+        grad_columns.shape
+    )
+    stride_height, stride_width = stride
+    grad_taps = grad_columns.transpose(0, 3, 1, 2, 4, 5)
+    grad_padded = xp.zeros_like(padded)
+    for kernel_row in range(kernel_height):
+        row_stop = kernel_row + stride_height * (output_height - 1) + 1
+        for kernel_column in range(kernel_width):
+            column_stop = (
+                kernel_column + stride_width * (output_width - 1) + 1
+            )
+            grad_padded[
+                :,
+                :,
+                kernel_row:row_stop:stride_height,
+                kernel_column:column_stop:stride_width,
+            ] += grad_taps[:, :, :, :, kernel_row, kernel_column]
+    return grad_padded
 
 
 class Conv2d(Function):
@@ -100,10 +126,10 @@ class Conv2d(Function):
 
     def forward(
         self,
-        input_array: np.ndarray,
-        weight: np.ndarray,
-        bias: np.ndarray | None = None,
-    ) -> np.ndarray:
+        input_array: xp.ndarray,
+        weight: xp.ndarray,
+        bias: xp.ndarray | None = None,
+    ) -> xp.ndarray:
         if input_array.ndim != 4:
             raise ValueError("Conv2d input must have shape (N, C, H, W)")
         if weight.ndim != 4:
@@ -126,7 +152,7 @@ class Conv2d(Function):
         if output_height <= 0 or output_width <= 0:
             raise ValueError("kernel is larger than the padded input")
 
-        padded = np.pad(
+        padded = xp.pad(
             input_array,
             (
                 (0, 0),
@@ -135,7 +161,7 @@ class Conv2d(Function):
                 (pad_width, pad_width),
             ),
         )
-        windows = np.lib.stride_tricks.sliding_window_view(
+        windows = xp.lib.stride_tricks.sliding_window_view(
             padded,
             (kernel_height, kernel_width),
             axis=(2, 3),
@@ -160,7 +186,7 @@ class Conv2d(Function):
         output = output.transpose(0, 3, 1, 2)
         if bias is not None:
             output = output + bias.reshape(1, out_channels, 1, 1)
-        return np.asarray(output)
+        return xp.asarray(output)
 
     def backward(
         self,
@@ -187,7 +213,7 @@ class Conv2d(Function):
             padded_width - kernel_width
         ) // stride_width + 1
 
-        padded = np.pad(
+        padded = xp.pad(
             input_array,
             (
                 (0, 0),
@@ -196,7 +222,7 @@ class Conv2d(Function):
                 (pad_width, pad_width),
             ),
         )
-        windows = np.lib.stride_tricks.sliding_window_view(
+        windows = xp.lib.stride_tricks.sliding_window_view(
             padded,
             (kernel_height, kernel_width),
             axis=(2, 3),
@@ -231,22 +257,11 @@ class Conv2d(Function):
             kernel_height,
             kernel_width,
         )
-        grad_padded = np.zeros_like(padded)
-        for n in range(batch):
-            for out_row in range(output_height):
-                row = out_row * stride_height
-                for out_column in range(output_width):
-                    column = out_column * stride_width
-                    grad_padded[
-                        n,
-                        :,
-                        row:row + kernel_height,
-                        column:column + kernel_width,
-                    ] += grad_columns[
-                        n,
-                        out_row,
-                        out_column,
-                    ]
+        grad_padded = _col2im(
+            grad_columns,
+            padded,
+            (stride_height, stride_width),
+        )
 
         grad_input = grad_padded[
             :,
@@ -255,7 +270,7 @@ class Conv2d(Function):
             pad_width:pad_width + width if pad_width else width,
         ]
 
-        dtype = np.result_type(
+        dtype = xp.result_type(
             grad_output.data.dtype,
             input_array.dtype,
             weight.dtype,
@@ -263,7 +278,7 @@ class Conv2d(Function):
         grad_input_tensor = Tensor(grad_input, dtype=dtype)
         grad_weight_tensor = Tensor(grad_weight, dtype=dtype)
         if len(self.inputs) == 3:
-            grad_bias = np.sum(
+            grad_bias = xp.sum(
                 grad_output.data,
                 axis=(0, 2, 3),
             )

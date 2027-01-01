@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.nn.module import Module
 from KenanMiniNN.nn.parameter import Parameter
@@ -22,7 +22,7 @@ class Linear(Module):
 
         bound = 1.0 / math.sqrt(in_features)
         weight = Parameter(
-            np.random.uniform(
+            xp.random.uniform(
                 -bound,
                 bound,
                 size=(out_features, in_features),
@@ -33,7 +33,7 @@ class Linear(Module):
 
         if bias:
             bias_parameter = Parameter(
-                np.random.uniform(
+                xp.random.uniform(
                     -bound,
                     bound,
                     size=(out_features,),

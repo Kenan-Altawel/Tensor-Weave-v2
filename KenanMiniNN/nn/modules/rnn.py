@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.tensor import Tensor
 from KenanMiniNN.nn.module import Module
@@ -31,14 +31,14 @@ class RNNCell(Module):
         ih_bound = 1.0 / math.sqrt(input_size)
         hh_bound = 1.0 / math.sqrt(hidden_size)
         self.weight_ih = Parameter(
-            np.random.uniform(
+            xp.random.uniform(
                 -ih_bound,
                 ih_bound,
                 size=(hidden_size, input_size),
             )
         )
         self.weight_hh = Parameter(
-            np.random.uniform(
+            xp.random.uniform(
                 -hh_bound,
                 hh_bound,
                 size=(hidden_size, hidden_size),
@@ -47,10 +47,10 @@ class RNNCell(Module):
 
         if bias:
             self.bias_ih = Parameter(
-                np.random.uniform(-ih_bound, ih_bound, size=(hidden_size,))
+                xp.random.uniform(-ih_bound, ih_bound, size=(hidden_size,))
             )
             self.bias_hh = Parameter(
-                np.random.uniform(-hh_bound, hh_bound, size=(hidden_size,))
+                xp.random.uniform(-hh_bound, hh_bound, size=(hidden_size,))
             )
         else:
             self.bias_ih = None
@@ -68,8 +68,8 @@ class RNNCell(Module):
         hidden_size = self.weight_hh.shape[0]
         if hx is None:
             hx = Tensor(
-                np.zeros((batch_size, hidden_size), dtype=np.float64),
-                dtype=np.float64,
+                xp.zeros((batch_size, hidden_size), dtype=xp.float64),
+                dtype=xp.float64,
             )
         else:
             if hx.ndim != 2:
@@ -106,14 +106,14 @@ class LSTMCell(Module):
 
         bound = 1.0 / math.sqrt(hidden_size)
         self.weight_ih = Parameter(
-            np.random.uniform(
+            xp.random.uniform(
                 -bound,
                 bound,
                 size=(4 * hidden_size, input_size),
             )
         )
         self.weight_hh = Parameter(
-            np.random.uniform(
+            xp.random.uniform(
                 -bound,
                 bound,
                 size=(4 * hidden_size, hidden_size),
@@ -121,10 +121,10 @@ class LSTMCell(Module):
         )
 
         if bias:
-            bias_ih = np.zeros(4 * hidden_size)
+            bias_ih = xp.zeros(4 * hidden_size)
             bias_ih[hidden_size : 2 * hidden_size] = 3.0
             self.bias_ih = Parameter(bias_ih)
-            self.bias_hh = Parameter(np.zeros(4 * hidden_size))
+            self.bias_hh = Parameter(xp.zeros(4 * hidden_size))
         else:
             self.bias_ih = None
             self.bias_hh = None
@@ -143,11 +143,11 @@ class LSTMCell(Module):
         hidden_size = self.weight_hh.shape[1]
         if hx is None:
             h_prev = Tensor(
-                np.zeros((batch_size, hidden_size), dtype=input.data.dtype),
+                xp.zeros((batch_size, hidden_size), dtype=input.data.dtype),
                 dtype=input.data.dtype,
             )
             c_prev = Tensor(
-                np.zeros((batch_size, hidden_size), dtype=input.data.dtype),
+                xp.zeros((batch_size, hidden_size), dtype=input.data.dtype),
                 dtype=input.data.dtype,
             )
         else:

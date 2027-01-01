@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+import KenanMiniNN._backend as backend
+from KenanMiniNN._backend import rng_permutation, to_host
 from KenanMiniNN._random import _get_rng
 
 
@@ -30,4 +32,8 @@ class SequentialSampler(Sampler):
 
 class RandomSampler(Sampler):
     def __iter__(self) -> Iterator[int]:
-        yield from _get_rng().permutation(len(self)).tolist()
+        if backend.is_gpu:
+            permutation = rng_permutation(len(self))
+        else:
+            permutation = _get_rng().permutation(len(self))
+        yield from to_host(permutation).tolist()

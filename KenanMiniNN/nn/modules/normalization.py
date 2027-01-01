@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.grad_mode import no_grad
 from KenanMiniNN.autograd.tensor import Tensor
@@ -34,7 +34,7 @@ class BatchNorm2d(Module):
             self._parameters["gamma"] = gamma
         else:
             self.gamma = Parameter(
-                np.ones(num_features, dtype=np.float32)
+                xp.ones(num_features, dtype=xp.float32)
             )
         if isinstance(beta, Tensor):
             if beta.shape != (num_features,):
@@ -44,15 +44,15 @@ class BatchNorm2d(Module):
             self._parameters["beta"] = beta
         else:
             self.beta = Parameter(
-                np.zeros(num_features, dtype=np.float32)
+                xp.zeros(num_features, dtype=xp.float32)
             )
         self.register_buffer(
             "running_mean",
-            Tensor(np.zeros(num_features, dtype=np.float32)),
+            Tensor(xp.zeros(num_features, dtype=xp.float32)),
         )
         self.register_buffer(
             "running_var",
-            Tensor(np.ones(num_features, dtype=np.float32)),
+            Tensor(xp.ones(num_features, dtype=xp.float32)),
         )
 
     def forward(self, value):

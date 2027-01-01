@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 import weakref
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.grad_mode import is_grad_enabled
 from KenanMiniNN.autograd.tensor import Tensor
@@ -35,7 +35,7 @@ class Function(ABC):
         arrays = raw_outputs if isinstance(raw_outputs, tuple) else (raw_outputs,)
         if not arrays:
             raise ValueError("Function.forward must return at least one output")
-        if any(not isinstance(value, np.ndarray) for value in arrays):
+        if any(not isinstance(value, xp.ndarray) for value in arrays):
             raise TypeError("Function.forward outputs must be NumPy arrays")
 
         requires_grad = is_grad_enabled() and any(
@@ -57,7 +57,7 @@ class Function(ABC):
         self.inputs = ()
 
     @abstractmethod
-    def forward(self, *inputs: np.ndarray) -> np.ndarray | tuple[np.ndarray, ...]:
+    def forward(self, *inputs: xp.ndarray) -> xp.ndarray | tuple[xp.ndarray, ...]:
         """Compute operation output arrays from input arrays."""
 
     @abstractmethod

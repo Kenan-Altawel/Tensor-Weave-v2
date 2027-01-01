@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from KenanMiniNN._backend import as_device, to_host
 from KenanMiniNN import Tensor
 from KenanMiniNN.nn import Module
 from examples.self_driving_data import make_synthetic_self_driving_datasets
@@ -20,11 +21,14 @@ _LEARNING_RATE = 0.01
 
 def _sample_keys(dataset) -> set[tuple[bytes, bytes, int]]:
     images, sensors, labels = dataset.tensors
+    images_data = to_host(images.data)
+    sensors_data = to_host(sensors.data)
+    labels_data = to_host(labels.data)
     return {
         (
-            images.data[index].tobytes(),
-            sensors.data[index].tobytes(),
-            int(labels.data[index]),
+            images_data[index].tobytes(),
+            sensors_data[index].tobytes(),
+            int(labels_data[index]),
         )
         for index in range(len(dataset))
     }
@@ -99,7 +103,7 @@ def main() -> None:
             seed,
         )
 
-        order = np.random.default_rng(seed).permutation(len(test_dataset))
+        order = as_device(np.random.default_rng(seed).permutation(len(test_dataset)))
         shuffled_images = Tensor(
             test_images.data[order],
             dtype=test_images.data.dtype,

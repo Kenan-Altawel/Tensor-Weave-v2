@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN._random import _get_rng
 from KenanMiniNN.autograd.function import Function
@@ -14,15 +14,15 @@ class Dropout(Function):
             raise ValueError("Dropout probability must be between 0 and 1")
         self.p = p
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
         if self.p == 0.0:
-            return np.asarray(value, copy=True)
+            return xp.asarray(value, copy=True)
         if self.p == 1.0:
-            return np.zeros_like(value)
+            return xp.zeros_like(value)
         keep_probability = 1.0 - self.p
         mask = (_get_rng().random(value.shape) < keep_probability).astype(value.dtype)
         self.mask = mask
-        return np.asarray(value * mask / keep_probability)
+        return xp.asarray(value * mask / keep_probability)
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -30,12 +30,12 @@ class Dropout(Function):
         if self.p == 1.0:
             return (
                 Tensor(
-                    np.zeros_like(grad_output.data),
+                    xp.zeros_like(grad_output.data),
                     dtype=grad_output.data.dtype,
                 ),
             )
         keep_probability = 1.0 - self.p
-        mask = getattr(self, "mask", np.ones_like(grad_output.data))
+        mask = getattr(self, "mask", xp.ones_like(grad_output.data))
         return (
             Tensor(
                 grad_output.data * mask / keep_probability,

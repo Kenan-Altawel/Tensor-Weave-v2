@@ -1,8 +1,9 @@
 # Tensor-Weave
 
 Tensor-Weave is a small educational neural-network library implemented with
-NumPy. It demonstrates dynamic automatic differentiation, reusable neural
-network modules, optimizers, data loading, and compact CNN/VGG/RNN/LSTM models.
+NumPy and an optional CuPy GPU backend. It demonstrates dynamic automatic
+differentiation, reusable neural-network modules, optimizers, data loading,
+and compact CNN/VGG/RNN/LSTM models.
 Its API uses familiar PyTorch-style names, but it is an independent,
 limited-scope implementation—not a replacement for PyTorch.
 
@@ -10,7 +11,8 @@ The Python package is named `KenanMiniNN`.
 
 ## Features
 
-- NumPy-backed `Tensor` objects and an iterative reverse-mode autograd engine.
+- NumPy-backed `Tensor` objects by default, with optional CuPy arrays, and an
+  iterative reverse-mode autograd engine.
 - Gradient accumulation, graph release/retention, `no_grad`, and
   higher-order gradients with `create_graph=True`.
 - Registered `Parameter`s and nested `Module`s, including `Sequential`,
@@ -20,7 +22,8 @@ The Python package is named `KenanMiniNN`.
 - SGD with momentum and Adam; dependency-free autograd graph export to
   Graphviz DOT; datasets and data loaders; configurable VGG and sequence
   wrappers for `RNNCell` and `LSTMCell`.
-- A NumPy-only runtime dependency. Pytest is used for development tests.
+- NumPy as the default runtime backend, with an optional CuPy GPU backend.
+  Pytest is used for development tests.
 
 ## Install
 
@@ -35,6 +38,40 @@ python -m pip install -r requirements.txt -r requirements-dev.txt
 
 On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` instead.
 The library runtime dependency is NumPy; pytest is only needed to run tests.
+
+## Optional GPU backend
+
+NumPy is always the default and remains the only dependency installed by
+`requirements.txt`. To use a CUDA 12 GPU, install the matching optional CuPy
+package separately:
+
+```bash
+python -m pip install cupy-cuda12x
+```
+
+Select the backend explicitly; importing the package never enables the GPU:
+
+```python
+from KenanMiniNN import get_backend, set_backend
+from KenanMiniNN._backend import use_backend
+
+print(get_backend())  # "numpy"
+set_backend("cupy")
+print(get_backend())  # "cupy"
+
+with use_backend("numpy"):
+    # This block uses CPU NumPy arrays.
+    ...
+```
+
+CuPy selection raises a clear `RuntimeError` if CuPy or a CUDA device is
+unavailable. Tensors remain on the backend where they were created; select a
+backend before constructing the model and its inputs.
+
+`manual_seed(seed)` makes random draws reproducible within the active backend,
+including module initialization. NumPy and CuPy use different random-number
+streams, so equal seeds do not guarantee identical initial weights or training
+metrics across backends.
 
 ## Quick start
 

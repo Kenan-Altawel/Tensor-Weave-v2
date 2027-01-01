@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Callable
 
-import numpy as np
+from KenanMiniNN._backend import as_device, xp
 
 from KenanMiniNN.autograd.tensor import Tensor
 from KenanMiniNN.utils.data.dataset import Dataset
@@ -20,17 +20,21 @@ def default_collate(samples: list) -> tuple | Tensor:
         )
     if isinstance(samples[0], Tensor):
         return Tensor(
-            np.stack([sample.data for sample in samples], axis=0),
+            xp.stack([sample.data for sample in samples], axis=0),
             requires_grad=False,
             dtype=samples[0].data.dtype,
         )
-    if isinstance(samples[0], np.ndarray):
+    sample_type = type(samples[0])
+    if (
+        isinstance(samples[0], xp.ndarray)
+        or sample_type.__module__.split(".", 1)[0] in {"numpy", "cupy"}
+    ):
         return Tensor(
-            np.stack(samples, axis=0),
+            xp.stack([as_device(sample) for sample in samples], axis=0),
             requires_grad=False,
         )
-    if np.isscalar(samples[0]):
-        array = np.asarray(samples)
+    if xp.isscalar(samples[0]):
+        array = xp.asarray(samples)
         return Tensor(
             array,
             requires_grad=False,

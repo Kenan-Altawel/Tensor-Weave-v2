@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.function import Function
 from KenanMiniNN.autograd.grad_mode import is_grad_enabled
@@ -9,8 +9,8 @@ from KenanMiniNN.ops.arithmetic import Mul
 
 
 class Exp(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.exp(value))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.exp(value))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -22,8 +22,8 @@ class Exp(Function):
 
 
 class Log(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.log(value))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.log(value))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -37,37 +37,37 @@ class Log(Function):
 
 
 class Sin(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.sin(value))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.sin(value))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
             return (None,)
         value = self.inputs[0]
         if not is_grad_enabled():
-            gradient = grad_output.data * np.cos(value.data)
+            gradient = grad_output.data * xp.cos(value.data)
             return (Tensor(gradient, dtype=value.data.dtype),)
         from KenanMiniNN.ops.arithmetic import Cos
         return (Mul()(grad_output, Cos()(value)),)
 
 
 class Cos(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.cos(value))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.cos(value))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
             return (None,)
         value = self.inputs[0]
         if not is_grad_enabled():
-            gradient = -grad_output.data * np.sin(value.data)
+            gradient = -grad_output.data * xp.sin(value.data)
             return (Tensor(gradient, dtype=value.data.dtype),)
         return (Mul()(Neg()(grad_output), Sin()(value)),)
 
 
 class Sqrt(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.sqrt(value))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.sqrt(value))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -78,14 +78,14 @@ class Sqrt(Function):
 
 
 class Abs(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.abs(value))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.abs(value))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
             return (None,)
         value = self.inputs[0]
-        derivative = np.where(value.data > 0, 1.0, np.where(value.data < 0, -1.0, 0.0))
+        derivative = xp.where(value.data > 0, 1.0, xp.where(value.data < 0, -1.0, 0.0))
         return (
             Tensor(
                 grad_output.data * derivative,
@@ -100,14 +100,14 @@ class Clip(Function):
         self.minimum = minimum
         self.maximum = maximum
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.clip(value, self.minimum, self.maximum))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.clip(value, self.minimum, self.maximum))
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
             return (None,)
         value = self.inputs[0]
-        derivative = np.where(
+        derivative = xp.where(
             (value.data > self.minimum) & (value.data < self.maximum),
             1.0,
             0.0,
@@ -121,8 +121,8 @@ class Clip(Function):
 
 
 class Neg(Function):
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(-value)
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(-value)
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:

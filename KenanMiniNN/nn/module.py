@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.tensor import Tensor
 from KenanMiniNN.nn.parameter import Parameter
@@ -154,7 +154,7 @@ class Module:
         self._require_initialized()
         for parameter in self.parameters():
             parameter.grad = None if set_to_none else Parameter(
-                np.zeros_like(parameter.data),
+                xp.zeros_like(parameter.data),
                 dtype=parameter.data.dtype,
             )
 
@@ -191,7 +191,7 @@ class Module:
                 raise TypeError(f"{name} state value must be a Tensor")
             if value.shape != parameter.shape:
                 raise RuntimeError(f"{name} size mismatch")
-            parameter.data = np.array(
+            parameter.data = xp.array(
                 value.data,
                 dtype=parameter.data.dtype,
                 copy=True,
@@ -202,7 +202,7 @@ class Module:
                 raise TypeError(f"{name} state value must be a Tensor")
             if value.shape != buffer.shape:
                 raise RuntimeError(f"{name} size mismatch")
-            buffer.data = np.array(
+            buffer.data = xp.array(
                 value.data,
                 dtype=buffer.data.dtype,
                 copy=True,

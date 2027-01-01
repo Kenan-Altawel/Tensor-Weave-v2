@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.function import Function
 from KenanMiniNN.autograd.tensor import Tensor
@@ -31,7 +31,7 @@ class MaxPool2d(Function):
         self.kernel_size = _pair(kernel_size)
         self.stride = _pair(stride if stride is not None else kernel_size)
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
         if value.ndim != 4:
             raise ValueError("MaxPool2d input must have shape (N, C, H, W)")
         batch, channels, height, width = value.shape
@@ -42,24 +42,28 @@ class MaxPool2d(Function):
         if output_height <= 0 or output_width <= 0:
             raise ValueError("kernel is larger than the input")
 
-        output = np.empty(
-            (batch, channels, output_height, output_width),
-            dtype=value.dtype,
+        windows = xp.lib.stride_tricks.sliding_window_view(
+            value,
+            (kernel_height, kernel_width),
+            axis=(2, 3),
         )
-        for n in range(batch):
-            for channel in range(channels):
-                for row in range(output_height):
-                    row_start = row * stride_height
-                    for column in range(output_width):
-                        column_start = column * stride_width
-                        window = value[
-                            n,
-                            channel,
-                            row_start:row_start + kernel_height,
-                            column_start:column_start + kernel_width,
-                        ]
-                        output[n, channel, row, column] = np.max(window)
-        return np.asarray(output)
+        windows = windows[
+            :,
+            :,
+            ::stride_height,
+            ::stride_width,
+            :,
+            :,
+        ][:, :, :output_height, :output_width]
+        flattened = windows.reshape(
+            batch,
+            channels,
+            output_height,
+            output_width,
+            kernel_height * kernel_width,
+        )
+        self._argmax_indices = xp.argmax(flattened, axis=-1)
+        return xp.max(flattened, axis=-1)
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -70,35 +74,38 @@ class MaxPool2d(Function):
         stride_height, stride_width = self.stride
         output_height = (height - kernel_height) // stride_height + 1
         output_width = (width - kernel_width) // stride_width + 1
-        gradient = np.zeros_like(value.data)
+        gradient = xp.zeros_like(value.data)
 
-        for n in range(batch):
-            for channel in range(channels):
-                for row in range(output_height):
-                    row_start = row * stride_height
-                    for column in range(output_width):
-                        column_start = column * stride_width
-                        window = value.data[
-                            n,
-                            channel,
-                            row_start:row_start + kernel_height,
-                            column_start:column_start + kernel_width,
-                        ]
-                        maximum = np.max(window)
-                        matches = np.argwhere(window == maximum)
-                        if matches.size:
-                            first_row, first_column = matches[0]
-                            gradient[
-                                n,
-                                channel,
-                                row_start + first_row,
-                                column_start + first_column,
-                            ] += grad_output.data[
-                                n,
-                                channel,
-                                row,
-                                column,
-                            ]
+        window_positions = xp.arange(
+            kernel_height * kernel_width
+        ).reshape(1, 1, 1, 1, kernel_height * kernel_width)
+        mask = (
+            self._argmax_indices[..., None] == window_positions
+        ).reshape(
+            batch,
+            channels,
+            output_height,
+            output_width,
+            kernel_height,
+            kernel_width,
+        )
+        grad_windows = mask * grad_output.data[..., None, None]
+        for kernel_row in range(kernel_height):
+            row_stop = (
+                kernel_row + stride_height * (output_height - 1) + 1
+            )
+            for kernel_column in range(kernel_width):
+                column_stop = (
+                    kernel_column + stride_width * (output_width - 1) + 1
+                )
+                gradient[
+                    :,
+                    :,
+                    kernel_row:row_stop:stride_height,
+                    kernel_column:column_stop:stride_width,
+                ] += grad_windows[
+                    :, :, :, :, kernel_row, kernel_column
+                ]
         return (
             Tensor(
                 gradient,
@@ -133,7 +140,7 @@ class AvgPool2d(Function):
             raise TypeError("padding must be an int or a pair")
         self.count_include_pad = count_include_pad
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
         if value.ndim != 4:
             raise ValueError("AvgPool2d input must have shape (N, C, H, W)")
 
@@ -150,7 +157,7 @@ class AvgPool2d(Function):
         if output_height <= 0 or output_width <= 0:
             raise ValueError("kernel is larger than the padded input")
 
-        padded = np.pad(
+        padded = xp.pad(
             value,
             (
                 (0, 0),
@@ -161,7 +168,7 @@ class AvgPool2d(Function):
             mode="constant",
             constant_values=0,
         )
-        output = np.empty(
+        output = xp.empty(
             (batch, channels, output_height, output_width),
             dtype=value.dtype,
         )
@@ -181,20 +188,20 @@ class AvgPool2d(Function):
                         if self.count_include_pad:
                             divisor = kernel_area
                         else:
-                            divisor = np.count_nonzero(
+                            divisor = xp.count_nonzero(
                                 (
-                                    (np.arange(row_start, row_start + kernel_height) >= pad_height)
-                                    & (np.arange(row_start, row_start + kernel_height) < height + pad_height)
+                                    (xp.arange(row_start, row_start + kernel_height) >= pad_height)
+                                    & (xp.arange(row_start, row_start + kernel_height) < height + pad_height)
                                 )[:, None]
                                 & (
-                                    (np.arange(column_start, column_start + kernel_width) >= pad_width)
-                                    & (np.arange(column_start, column_start + kernel_width) < width + pad_width)
+                                    (xp.arange(column_start, column_start + kernel_width) >= pad_width)
+                                    & (xp.arange(column_start, column_start + kernel_width) < width + pad_width)
                                 )[None, :]
                             )
                             if divisor == 0:
                                 divisor = 1
-                        output[n, channel, row, column] = np.sum(window) / divisor
-        return np.asarray(output)
+                        output[n, channel, row, column] = xp.sum(window) / divisor
+        return xp.asarray(output)
 
     def backward(self, grad_output: Tensor | None) -> tuple[Tensor | None, ...]:
         if grad_output is None:
@@ -211,7 +218,7 @@ class AvgPool2d(Function):
         output_width = (
             width + 2 * pad_width - kernel_width
         ) // stride_width + 1
-        gradient = np.zeros_like(value.data)
+        gradient = xp.zeros_like(value.data)
 
         for n in range(batch):
             for channel in range(channels):

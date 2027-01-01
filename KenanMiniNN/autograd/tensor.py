@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-import numpy as np
+import numpy as host_numpy
+
+from KenanMiniNN._backend import as_device, to_host, xp
 
 from KenanMiniNN._dtype import resolve_dtype
 
 
 class Tensor:
-    """NumPy-backed data container with autograd metadata."""
+    """Array-backed data container with autograd metadata."""
 
     __array_priority__ = 1000
     __hash__ = object.__hash__
@@ -15,10 +17,15 @@ class Tensor:
         self,
         data: object,
         requires_grad: bool = False,
-        dtype: np.dtype | type | str | None = None,
+        dtype: xp.dtype | type | str | None = None,
     ) -> None:
         """Create a Tensor with copied data and optional gradient tracking."""
-        self.data = np.array(data, dtype=resolve_dtype(data, dtype), copy=True)
+        device_data = as_device(data)
+        self.data = xp.array(
+            device_data,
+            dtype=resolve_dtype(device_data, dtype),
+            copy=True,
+        )
         if requires_grad and self.data.dtype.kind != "f":
             raise ValueError(
                 "requires_grad=True is only supported for floating-point data"
@@ -72,9 +79,9 @@ class Tensor:
         """Return the scalar value stored in a single-element Tensor."""
         return self.data.item()
 
-    def numpy(self) -> np.ndarray:
+    def numpy(self) -> host_numpy.ndarray:
         """Return the underlying NumPy array."""
-        return self.data
+        return to_host(self.data)
 
     def detach(self) -> Tensor:
         """Return a copied Tensor without gradient tracking."""
@@ -153,7 +160,7 @@ class Tensor:
 
         if isinstance(exponent, Tensor):
             return Pow()(self, exponent)
-        if np.isscalar(exponent):
+        if xp.isscalar(exponent):
             return Pow(exponent)(self)
         return Pow()(self, as_tensor(exponent))
 
@@ -299,4 +306,7 @@ class Tensor:
 
     def __repr__(self) -> str:
         """Return a readable representation of this Tensor."""
-        return f"Tensor(data={self.data!r}, requires_grad={self.requires_grad})"
+        return (
+            f"Tensor(data={to_host(self.data)!r}, "
+            f"requires_grad={self.requires_grad})"
+        )

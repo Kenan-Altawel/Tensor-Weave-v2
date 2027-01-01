@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from KenanMiniNN.autograd.grad_mode import no_grad
 from KenanMiniNN.autograd.tensor import Tensor
+from KenanMiniNN._backend import to_host
 from KenanMiniNN.nn import CrossEntropyLoss, Module
 from KenanMiniNN.optim import Adam
 
@@ -33,5 +34,7 @@ def evaluate_model(
     with no_grad():
         logits = model(*model_inputs)
         loss = CrossEntropyLoss()(logits, labels).item()
-    accuracy = (logits.data.argmax(axis=1) == labels.data).mean()
+    logits_data = to_host(logits.data)
+    labels_data = to_host(labels.data)
+    accuracy = (logits_data.argmax(axis=1) == labels_data).mean()
     return float(loss), float(accuracy)

@@ -1,3 +1,4 @@
+from KenanMiniNN._backend import get_backend, set_backend
 from KenanMiniNN._random import manual_seed
 from KenanMiniNN.autograd.grad_mode import enable_grad, no_grad
 from KenanMiniNN.autograd.graphviz import make_dot, save_dot
@@ -34,6 +35,8 @@ from KenanMiniNN.utils.data import (
 
 __all__ = [
     "Tensor",
+    "get_backend",
+    "set_backend",
     "enable_grad",
     "manual_seed",
     "no_grad",

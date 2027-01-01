@@ -1,4 +1,4 @@
-import numpy as np
+from KenanMiniNN._backend import xp
 
 from KenanMiniNN.autograd.function import Function
 from KenanMiniNN.autograd.grad_mode import is_grad_enabled
@@ -9,8 +9,8 @@ from KenanMiniNN.ops._utils import unbroadcast
 class Add(Function):
     """Elementwise addition with NumPy broadcasting."""
 
-    def forward(self, left: np.ndarray, right: np.ndarray) -> np.ndarray:
-        return np.asarray(np.add(left, right))
+    def forward(self, left: xp.ndarray, right: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.add(left, right))
 
     def backward(
         self, grad_output: Tensor | None
@@ -29,8 +29,8 @@ class Add(Function):
 class Mul(Function):
     """Elementwise multiplication with NumPy broadcasting."""
 
-    def forward(self, left: np.ndarray, right: np.ndarray) -> np.ndarray:
-        return np.asarray(np.multiply(left, right))
+    def forward(self, left: xp.ndarray, right: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.multiply(left, right))
 
     def backward(
         self, grad_output: Tensor | None
@@ -49,8 +49,8 @@ class Mul(Function):
 class Sub(Function):
     """Elementwise subtraction with NumPy broadcasting."""
 
-    def forward(self, left: np.ndarray, right: np.ndarray) -> np.ndarray:
-        return np.asarray(np.subtract(left, right))
+    def forward(self, left: xp.ndarray, right: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.subtract(left, right))
 
     def backward(
         self, grad_output: Tensor | None
@@ -76,8 +76,8 @@ class Sub(Function):
 class Div(Function):
     """Elementwise division with NumPy broadcasting."""
 
-    def forward(self, left: np.ndarray, right: np.ndarray) -> np.ndarray:
-        return np.asarray(np.true_divide(left, right))
+    def forward(self, left: xp.ndarray, right: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.true_divide(left, right))
 
     def backward(
         self, grad_output: Tensor | None
@@ -94,12 +94,12 @@ class Div(Function):
             )
         else:
             left_grad = Tensor(
-                np.divide(grad_output.data, right.data),
-                dtype=np.result_type(grad_output.data.dtype, right.data.dtype),
+                xp.divide(grad_output.data, right.data),
+                dtype=xp.result_type(grad_output.data.dtype, right.data.dtype),
             )
             right_grad = Tensor(
-                -grad_output.data * left.data / np.square(right.data),
-                dtype=np.result_type(
+                -grad_output.data * left.data / xp.square(right.data),
+                dtype=xp.result_type(
                     grad_output.data.dtype,
                     left.data.dtype,
                     right.data.dtype,
@@ -118,10 +118,10 @@ class Pow(Function):
         super().__init__()
         self._exponent = exponent
 
-    def forward(self, *inputs: np.ndarray) -> np.ndarray:
+    def forward(self, *inputs: xp.ndarray) -> xp.ndarray:
         if len(inputs) == 1:
-            return np.asarray(np.power(inputs[0], self._exponent))
-        return np.asarray(np.power(inputs[0], inputs[1]))
+            return xp.asarray(xp.power(inputs[0], self._exponent))
+        return xp.asarray(xp.power(inputs[0], inputs[1]))
 
     def backward(
         self, grad_output: Tensor | None
@@ -133,9 +133,9 @@ class Pow(Function):
         if len(self.inputs) == 1:
             exponent = Tensor(
                 self._exponent,
-                dtype=np.dtype(np.float32)
-                if np.isscalar(self._exponent)
-                else np.asarray(self._exponent).dtype,
+                dtype=xp.dtype(xp.float32)
+                if xp.isscalar(self._exponent)
+                else xp.asarray(self._exponent).dtype,
             )
             left_grad = Mul()(
                 grad_output,
@@ -157,8 +157,8 @@ class Pow(Function):
             left_grad = Tensor(
                 grad_output.data
                 * exponent.data
-                * np.power(base.data, exponent.data - 1),
-                dtype=np.result_type(
+                * xp.power(base.data, exponent.data - 1),
+                dtype=xp.result_type(
                     grad_output.data.dtype,
                     base.data.dtype,
                     exponent.data.dtype,
@@ -166,9 +166,9 @@ class Pow(Function):
             )
         right_grad = Tensor(
             grad_output.data
-            * np.power(base.data, exponent.data)
-            * np.log(base.data),
-            dtype=np.result_type(
+            * xp.power(base.data, exponent.data)
+            * xp.log(base.data),
+            dtype=xp.result_type(
                 grad_output.data.dtype,
                 base.data.dtype,
                 exponent.data.dtype,
@@ -183,8 +183,8 @@ class Pow(Function):
 class Neg(Function):
     """Negate a Tensor."""
 
-    def forward(self, value: np.ndarray) -> np.ndarray:
-        return np.asarray(np.negative(value))
+    def forward(self, value: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.negative(value))
 
     def backward(
         self, grad_output: Tensor | None
@@ -199,8 +199,8 @@ class Neg(Function):
 class MatMul(Function):
     """Matrix multiplication for 1-D, 2-D, and batched 2-D tensors."""
 
-    def forward(self, left: np.ndarray, right: np.ndarray) -> np.ndarray:
-        return np.asarray(np.matmul(left, right))
+    def forward(self, left: xp.ndarray, right: xp.ndarray) -> xp.ndarray:
+        return xp.asarray(xp.matmul(left, right))
 
     def backward(
         self, grad_output: Tensor | None
@@ -212,62 +212,62 @@ class MatMul(Function):
         if left.ndim == 1 and right.ndim == 1:
             left_grad = Tensor(
                 grad_output.data * right.data,
-                dtype=np.result_type(grad_output.data.dtype, right.data.dtype),
+                dtype=xp.result_type(grad_output.data.dtype, right.data.dtype),
             )
             right_grad = Tensor(
                 grad_output.data * left.data,
-                dtype=np.result_type(grad_output.data.dtype, left.data.dtype),
+                dtype=xp.result_type(grad_output.data.dtype, left.data.dtype),
             )
         elif left.ndim == 1:
             left_grad = Tensor(
-                np.matmul(grad_output.data, np.swapaxes(right.data, -1, -2)),
-                dtype=np.result_type(grad_output.data.dtype, right.data.dtype),
+                xp.matmul(grad_output.data, xp.swapaxes(right.data, -1, -2)),
+                dtype=xp.result_type(grad_output.data.dtype, right.data.dtype),
             )
             if right.ndim == 2:
                 right_grad = Tensor(
-                    np.outer(left.data, grad_output.data),
-                    dtype=np.result_type(left.data.dtype, grad_output.data.dtype),
+                    xp.outer(left.data, grad_output.data),
+                    dtype=xp.result_type(left.data.dtype, grad_output.data.dtype),
                 )
             else:
                 right_grad = Tensor(
-                    np.matmul(
+                    xp.matmul(
                         left.data.reshape((1,) * (right.ndim - 1) + (left.data.size,)),
                         grad_output.data.reshape(
                             grad_output.data.shape[:-1] + (grad_output.data.shape[-1],)
                         ),
                     ),
-                    dtype=np.result_type(left.data.dtype, grad_output.data.dtype),
+                    dtype=xp.result_type(left.data.dtype, grad_output.data.dtype),
                 )
         elif right.ndim == 1:
             left_grad = Tensor(
-                np.multiply(
-                    grad_output.data[..., np.newaxis]
+                xp.multiply(
+                    grad_output.data[..., xp.newaxis]
                     if grad_output.data.ndim > 1
                     else grad_output.data,
                     right.data,
                 ),
-                dtype=np.result_type(grad_output.data.dtype, right.data.dtype),
+                dtype=xp.result_type(grad_output.data.dtype, right.data.dtype),
             )
             right_grad = Tensor(
-                np.matmul(
-                    np.swapaxes(left.data, -1, -2),
+                xp.matmul(
+                    xp.swapaxes(left.data, -1, -2),
                     grad_output.data,
                 ),
-                dtype=np.result_type(left.data.dtype, grad_output.data.dtype),
+                dtype=xp.result_type(left.data.dtype, grad_output.data.dtype),
             )
         else:
             left_grad = Tensor(
-                np.matmul(
+                xp.matmul(
                     grad_output.data,
-                    np.swapaxes(right.data, -1, -2),
+                    xp.swapaxes(right.data, -1, -2),
                 ),
-                dtype=np.result_type(grad_output.data.dtype, right.data.dtype),
+                dtype=xp.result_type(grad_output.data.dtype, right.data.dtype),
             )
             right_grad = Tensor(
-                np.matmul(
-                    np.swapaxes(left.data, -1, -2),
+                xp.matmul(
+                    xp.swapaxes(left.data, -1, -2),
                     grad_output.data,
                 ),
-                dtype=np.result_type(left.data.dtype, grad_output.data.dtype),
+                dtype=xp.result_type(left.data.dtype, grad_output.data.dtype),
             )
         return left_grad, right_grad
