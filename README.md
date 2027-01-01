@@ -182,7 +182,7 @@ docs/               API map, architecture, and discussion preparation
 The dependency direction is from low-level autograd and operations toward
 nn and composed models. Optimizers and data utilities operate on core
 objects rather than depending on model implementations. See
-docs/ARCHITECTURE.md for responsibilities and boundaries.
+ARCHITECTURE.md for responsibilities and boundaries.
 Public API mapping
 The main imports are exposed from KenanMiniNN, for example: Tensor,
 Linear, Conv2d, BatchNorm2d, Dropout, VGG, RNNCell, LSTMCell,
@@ -190,7 +190,7 @@ FusionLayer, SGD, Adam, DataLoader, no_grad, make_dot, and
 save_dot. VGG, VGGBlock, SequenceModel, and LSTMSequenceModel are
 imported from KenanMiniNN.models.
 The complete PyTorch-style name to Tensor-Weave name and implementation map
-is in docs/API_MAPPING.md. Similar names do not imply complete PyTorch API
+is in API_MAPPING.md. Similar names do not imply complete PyTorch API
 or behavioral compatibility.
 Reproducibility
 manual_seed() resets the package factory generator used by functions such
@@ -215,5 +215,5 @@ state_dict() and load_state_dict() copy module parameters and buffers
   in memory. They do not provide a file serialization format.
 Sequence wrappers unroll the included recurrent cells over time; they are
   intentionally smaller than full framework RNN/LSTM modules.
-See docs/QA_DEFENSE.md for the project walkthrough, design rationale, and
+See QA_DEFENSE.md for the project walkthrough, design rationale, and
 oral-discussion questions.
